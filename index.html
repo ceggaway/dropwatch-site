@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Dropwatch</title>
+  <style>
+    body {
+      margin:0;
+      font-family: Arial, sans-serif;
+      color:#111;
+      background:
+        radial-gradient(circle at 18% 16%, rgba(125, 211, 252, .14), transparent 22%),
+        radial-gradient(circle at 78% 18%, rgba(96, 165, 250, .12), transparent 20%),
+        radial-gradient(circle at 52% 72%, rgba(15, 118, 110, .10), transparent 24%),
+        linear-gradient(135deg, #030712 0%, #0f172a 36%, #111827 68%, #020617 100%);
+      min-height:100vh;
+      position:relative;
+      overflow-x:hidden;
+    }
+    body::before {
+      content:"";
+      position:fixed;
+      inset:0;
+      background:
+        linear-gradient(115deg, rgba(255,255,255,.06), transparent 36%),
+        radial-gradient(circle at 30% 30%, rgba(255,255,255,.08), transparent 12%),
+        radial-gradient(circle at 70% 60%, rgba(255,255,255,.05), transparent 16%);
+      pointer-events:none;
+    }
+    body::after {
+      content:"";
+      position:fixed;
+      width:520px;
+      height:520px;
+      right:-120px;
+      top:40px;
+      border-radius:50%;
+      background: radial-gradient(circle, rgba(56,189,248,.18), rgba(255,255,255,0) 68%);
+      filter: blur(42px);
+      pointer-events:none;
+    }
+    header {
+      padding:16px 18px;
+      background: rgba(255, 255, 255, .10);
+      color:#ffffff;
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border-bottom: 1px solid rgba(255,255,255,.18);
+    }
+    header h1 { margin:0; font-size:1.2rem; }
+    .brand { display:flex; align-items:center; gap:10px; }
+    .logo { width:28px; height:28px; }
+
+    .wrap { max-width:1100px; margin:18px auto; padding:0 18px 32px; position:relative; }
+    .wrap::before {
+      content:"";
+      position:absolute;
+      inset:20px 18px auto;
+      height:220px;
+      border-radius:28px;
+      background: linear-gradient(135deg, rgba(255,255,255,.08), rgba(255,255,255,.02));
+      filter: blur(2px);
+      pointer-events:none;
+    }
+    .grid {
+      display:grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap:18px;
+      position:relative;
+    }
+    .card {
+      grid-column: span 6;
+      background: linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,.10));
+      border-radius:26px;
+      border: 1px solid rgba(255,255,255,.28);
+      box-shadow:
+        0 22px 60px rgba(0,0,0,.34),
+        0 0 0 1px rgba(255,255,255,.03),
+        inset 0 1px 0 rgba(255,255,255,.42),
+        inset 0 -10px 24px rgba(255,255,255,.04);
+      backdrop-filter: blur(24px) saturate(150%);
+      -webkit-backdrop-filter: blur(24px) saturate(150%);
+      overflow:hidden;
+      cursor:pointer;
+      position:relative;
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .card::before {
+      content:"";
+      position:absolute;
+      inset:0;
+      background:
+        linear-gradient(140deg, rgba(255,255,255,.32), transparent 34%, rgba(255,255,255,.08) 64%, rgba(255,255,255,.18)),
+        radial-gradient(circle at top left, rgba(255,255,255,.24), transparent 28%);
+      pointer-events:none;
+    }
+    .card::after {
+      content:"";
+      position:absolute;
+      left:14px;
+      right:14px;
+      top:10px;
+      height:42%;
+      border-radius:20px;
+      background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,0));
+      opacity:.9;
+      pointer-events:none;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow:
+        0 28px 70px rgba(0,0,0,.42),
+        0 0 30px rgba(96,165,250,.10),
+        inset 0 1px 0 rgba(255,255,255,.48),
+        inset 0 -10px 24px rgba(255,255,255,.05);
+      border-color: rgba(255,255,255,.38);
+    }
+    .thumb {
+      width:100%;
+      height:280px;
+      object-fit:contain;
+      display:block;
+      background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04));
+      padding:18px 18px 10px;
+      box-sizing:border-box;
+      position:relative;
+      z-index:1;
+    }
+    .meta { padding:12px 18px 18px; position:relative; z-index:1; }
+    .meta h2 { margin:0 0 6px; font-size:1rem; color:#fff; text-shadow: 0 1px 8px rgba(0,0,0,.18); }
+    .meta p { margin:0; color:rgba(255,255,255,.82); font-size:.92rem; line-height:1.35; }
+
+    @media (max-width: 900px) {
+      .card { grid-column: span 12; }
+      .thumb { height:240px; }
+    }
+
+    /* Lightbox */
+    .lightbox {
+      display:none;
+      position:fixed;
+      inset:0;
+      background: rgba(0,0,0,.88);
+      z-index:9999;
+      padding:18px;
+      align-items:center;
+      justify-content:center;
+      flex-direction:column;
+      gap:12px;
+    }
+    .lightbox.open { display:flex; }
+    .bar {
+      width:min(1200px, 96vw);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      color:#fff;
+      font-weight:600;
+    }
+    .btn {
+      border:1px solid rgba(255,255,255,.22);
+      background: rgba(255,255,255,.08);
+      color:#fff;
+      padding:9px 11px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:700;
+      user-select:none;
+    }
+    .viewer {
+      width:min(1200px, 96vw);
+      height:min(78vh, 820px);
+      border-radius:14px;
+      overflow:hidden;
+      box-shadow: 0 18px 50px rgba(0,0,0,.45);
+      display:grid;
+      place-items:center;
+      background: rgba(255,255,255,.05);
+    }
+    .viewer img {
+      max-width:100%;
+      max-height:100%;
+      object-fit:contain;
+      background:#fff;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="dropwatch-grad" x1="0" x2="1" y1="0" y2="1">
+            <stop offset="0" stop-color="#76d6ff"/>
+            <stop offset="1" stop-color="#2aa6e4"/>
+          </linearGradient>
+        </defs>
+        <path d="M32 6C24 16 14 28 14 38a18 18 0 0 0 36 0c0-10-10-22-18-32z" fill="url(#dropwatch-grad)"/>
+        <circle cx="32" cy="38" r="9" fill="none" stroke="#ffffff" stroke-width="4"/>
+        <circle cx="32" cy="38" r="3.5" fill="#ffffff"/>
+      </svg>
+      <h1>Project Dropwatch</h1>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="grid" id="grid">
+      <div class="card" data-index="0">
+        <img class="thumb" src="image1.png" alt="Student Dropout Rate Overview">
+        <div class="meta">
+          <h2>Student Dropout Rate Overview</h2>
+          <p>Scenario simulation + before/after metrics.</p>
+        </div>
+      </div>
+      <div class="card" data-index="1">
+        <img class="thumb" src="image2.png" alt="Causes of Dropout: Grades and Engagement">
+        <div class="meta">
+          <h2>Causes of Dropout: Grades and Engagement</h2>
+          <p>Learners, courses, countries, certification rate.</p>
+        </div>
+      </div>
+      <div class="card" data-index="2">
+        <img class="thumb" src="image3.png" alt="Grade &amp; engagement distributions">
+        <div class="meta">
+          <h2>Grade &amp; engagement distributions</h2>
+          <p>Grade vs engagement and learner progress.</p>
+        </div>
+      </div>
+      <div class="card" data-index="3">
+        <img class="thumb" src="imag4.png" alt="Targeted interventions">
+        <div class="meta">
+          <h2>Targeted interventions</h2>
+          <p>At-risk learners and dropout concentration.</p>
+        </div>
+      </div>
+      <div class="card" data-index="4">
+        <img class="thumb" src="workflow-analysis.png" alt="Dropout Detection Data Analysis Workflow">
+        <div class="meta">
+          <h2>Dropout Detection Data Analysis Workflow</h2>
+          <p>End-to-end workflow, SQL architecture, ER diagram, and reporting outputs.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <div class="bar">
+      <div>
+        <button class="btn" id="prev">← Prev</button>
+        <button class="btn" id="next">Next →</button>
+      </div>
+      <div id="caption">—</div>
+      <button class="btn" id="close">✕ Close</button>
+    </div>
+    <div class="viewer">
+      <img id="big" src="" alt="Zoomed image" />
+    </div>
+  </div>
+
+  <script>
+    const slides = [
+      { src: "image1.png", title: "Student Dropout Rate Overview", desc: "Scenario simulation + before/after metrics." },
+      { src: "image2.png", title: "Causes of Dropout: Grades and Engagement", desc: "Learners, courses, countries, certification rate." },
+      { src: "image3.png", title: "Grade & engagement distributions", desc: "Grade vs engagement and learner progress." },
+      { src: "imag4.png", title: "Targeted interventions", desc: "At-risk learners and dropout concentration." },
+      { src: "workflow-analysis.png", title: "Dropout Detection Data Analysis Workflow", desc: "End-to-end workflow, SQL architecture, ER diagram, and reporting outputs." }
+    ];
+
+    const grid = document.getElementById("grid");
+    const lightbox = document.getElementById("lightbox");
+    const big = document.getElementById("big");
+    const caption = document.getElementById("caption");
+    const prev = document.getElementById("prev");
+    const next = document.getElementById("next");
+    const close = document.getElementById("close");
+
+    let idx = 0;
+
+    function openAt(i) {
+      idx = i;
+      update();
+      lightbox.classList.add("open");
+      lightbox.setAttribute("aria-hidden", "false");
+    }
+
+    function update() {
+      big.src = slides[idx].src;
+      caption.textContent = `${idx + 1}/${slides.length} — ${slides[idx].title}`;
+    }
+
+    function goNext(){ idx = (idx + 1) % slides.length; update(); }
+    function goPrev(){ idx = (idx - 1 + slides.length) % slides.length; update(); }
+    function doClose(){
+      lightbox.classList.remove("open");
+      lightbox.setAttribute("aria-hidden", "true");
+      big.src = "";
+    }
+
+    next.addEventListener("click", goNext);
+    prev.addEventListener("click", goPrev);
+    close.addEventListener("click", doClose);
+
+    // click outside closes
+    lightbox.addEventListener("click", (e) => { if (e.target === lightbox) doClose(); });
+
+    // keyboard controls
+    window.addEventListener("keydown", (e) => {
+      if (!lightbox.classList.contains("open")) return;
+      if (e.key === "Escape") doClose();
+      if (e.key === "ArrowRight") goNext();
+      if (e.key === "ArrowLeft") goPrev();
+    });
+
+    grid.querySelectorAll(".card").forEach((card) => {
+      card.addEventListener("click", () => openAt(Number(card.dataset.index)));
+    });
+  </script>
+</body>
+</html>
